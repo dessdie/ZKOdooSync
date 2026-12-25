@@ -1,10 +1,10 @@
+# Environnement Python local (recréé par installer.bat)
 .venv/
-data/
-build/
-dist/
-captures/
 __pycache__/
-*.spec
-assets/*.bmp
-assets/logo*.png
-assets/logo.ico
+
+# Données de l'utilisateur : base locale avec les accès chiffrés, ne jamais publier
+data/
+
+# Fichiers de travail temporaires de PyInstaller (dist/ contient le résultat, lui publié)
+build/
+captures/

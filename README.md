@@ -1,129 +1,217 @@
-# ZK Odoo Sync
+<p align="center">
+  <img src="assets/logo_256.png" width="120" alt="Logo ZK Odoo Sync">
+</p>
 
-Logiciel Windows (Python + Tkinter) qui synchronise les présences de **ZKBio Time** vers **Odoo 18, 19 ou 20**
-(modèle `hr.attendance`), sans module Odoo personnalisé.
+<h1 align="center">ZK Odoo Sync</h1>
 
-## Ce que fait le logiciel
+<p align="center">
+  Envoie automatiquement les pointages des pointeuses <b>ZKTeco</b> (via <b>ZKBio Time</b>) dans les présences
+  <b>Odoo 18, 19 et 20</b>.<br>
+  Logiciel Windows, sans module Odoo à installer.
+</p>
 
-| Onglet | Contenu |
+<p align="center">
+  <a href="https://github.com/dessdie/ZKOdooSync/raw/main/dist/ZKOdooSync-Setup-1.6.0.exe"><b>⬇ Télécharger l'installateur (version 1.6.0)</b></a>
+</p>
+
+---
+
+## Sommaire
+
+1. [Ce que fait le logiciel](#1-ce-que-fait-le-logiciel)
+2. [Installation](#2-installation)
+3. [Configuration](#3-configuration)
+4. [Utilisation au quotidien](#4-utilisation-au-quotidien)
+5. [Règles de calcul des présences](#5-règles-de-calcul-des-présences)
+6. [Questions fréquentes](#6-questions-fréquentes)
+7. [Pour les développeurs](#7-pour-les-développeurs)
+
+---
+
+## 1. Ce que fait le logiciel
+
+```
+Pointeuses ZKTeco  ──►  ZKBio Time (serveur du client)  ──►  ZK Odoo Sync  ──►  Odoo (Présences)
+                          API REST                           chaque soir         hr.attendance
+```
+
+- Lit les pointages dans **ZKBio Time** et calcule les présences : entrée, sortie, pauses si besoin.
+- Les crée ou les met à jour dans **Odoo** (module Présences), **sans jamais faire de doublon**.
+- Tourne **tout seul chaque jour** (23:59 par défaut), même si personne n'est connecté au serveur.
+- Gère les employés qui pointent **à distance dans Odoo** (télétravail, terrain) puis sur la pointeuse.
+- Garde tout l'historique : ce qui a été envoyé, ce qui a échoué et pourquoi.
+
+### Les écrans
+
+| Onglet | À quoi il sert |
 |---|---|
-| Tableau de bord | Compteurs (validées, échecs, ignorées, pointages reçus), boutons de synchro (derniers jours, période choisie, relance des échecs), déroulement en direct |
-| Présences | Toutes les présences calculées, avec leur statut : **validé** (dans Odoo, avec son n°), **échec** (avec la raison), **ignoré**. Filtres, recherche, détail par double-clic, export CSV |
-| Employés | Chaque code vu dans ZKBio Time et sa correspondance Odoo : **relié** (id et nom Odoo), **non relié**, **archivé** dans Odoo, ou non vérifié. Par employé : pointages, présences validées, échecs, ignorées, dernier envoi, dernier pointage. Filtres, bouton « Vérifier dans Odoo », double-clic pour voir ses présences |
-| Appareils | Pointeuses vues dans ZKBio Time (n° de série), nom affiché modifiable et lieu écrit dans Odoo (ex. « Pointeuse Mariste ») |
-| Pointages ZKBio Time | Pointages bruts reçus de ZKBio Time |
-| Journaux | Historique des synchros (origine, période, créées, mises à jour, échecs…) et journal détaillé de chacune, exportable |
-| Paramètres | Accès Odoo (version, protocole, URL, base, identifiant, clé API), accès ZKBio Time (URL, superutilisateur, mot de passe), règles de synchro, tâche planifiée |
+| **Tableau de bord** | Chiffres clés, boutons de synchronisation, déroulement en direct |
+| **Présences** | Chaque présence avec son statut : *validé* (dans Odoo), *échec* (avec la raison) ou *ignoré*. Filtres, détail, export CSV |
+| **Employés** | Correspondance entre le code ZKBio Time et l'employé Odoo, et bilan par employé |
+| **Appareils** | Les pointeuses et le nom écrit comme lieu dans Odoo (ex. « Pointeuse Mariste ») |
+| **Pointages ZKBio Time** | Les pointages bruts reçus |
+| **Journaux** | Historique de chaque synchronisation, ligne par ligne |
+| **Paramètres** | Accès Odoo et ZKBio Time, règles de calcul, heure de synchronisation |
 
-## Installation sur le serveur (installateur)
+---
 
-1. Copier `dist\ZKOdooSync-Setup-1.3.0.exe` sur le serveur et le lancer (droits administrateur).
-2. L'assistant installe le logiciel dans `Program Files\ZK Odoo Sync`, crée les raccourcis (menu Démarrer, Bureau)
-   et, si la case est cochée, la **tâche planifiée** qui synchronise chaque jour à 23:59 (compte SYSTÈME, même
-   sans session ouverte).
-3. Au premier lancement, le logiciel s'ouvre sur **Paramètres** : remplir, **Tester la connexion** pour Odoo et pour
-   ZKBio Time, puis **Enregistrer**.
+## 2. Installation
 
-Les données (paramètres, présences, journaux) sont dans `C:\ProgramData\ZK Odoo Sync`. Elles sont conservées à la
-désinstallation, sauf si on accepte de les supprimer. Une réinstallation (mise à jour) les garde.
+**Prérequis**
+- Un PC ou serveur **Windows 10 ou 11** qui voit ZKBio Time, en général le serveur où ZKBio Time est installé.
+- Un **compte superutilisateur** dans ZKBio Time, dédié à la synchronisation (ex. `api_odoo`).
+- Une **clé API Odoo** : *Odoo › Mon profil › Sécurité du compte › Nouvelle clé API*. L'utilisateur doit être
+  administrateur des Présences. Sur Odoo Online, l'accès API demande le plan *Custom*.
 
-## Arrière-plan
+**Étapes**
+1. Télécharger [`ZKOdooSync-Setup-1.6.0.exe`](https://github.com/dessdie/ZKOdooSync/raw/main/dist/ZKOdooSync-Setup-1.6.0.exe)
+   (aussi dans le dossier [`dist/`](dist)).
+2. Le lancer et accepter les droits administrateur.
+   > Windows SmartScreen peut afficher « éditeur inconnu », car l'exe n'est pas signé :
+   > cliquer *Informations complémentaires › Exécuter quand même*.
+3. Laisser cochée la case **« Synchroniser automatiquement chaque jour à 23:59 »**.
+4. Le logiciel s'ouvre sur **Paramètres** (voir la section suivante).
 
-- Fermer la fenêtre ne quitte pas le logiciel : il reste actif, avec une icône près de l'horloge. Clic sur l'icône :
-  ouvrir ; clic droit : Synchroniser maintenant, Quitter.
-- Le logiciel démarre avec Windows directement en arrière-plan (option dans Paramètres, activée par défaut).
-- Une notification résume chaque synchro faite pendant que la fenêtre est cachée.
-- Un seul exemplaire tourne à la fois : relancer le logiciel réaffiche simplement sa fenêtre.
-- La synchro quotidienne reste assurée par la tâche planifiée Windows, même si personne n'a ouvert de session.
+Pour une **mise à jour**, lancer simplement le nouvel installateur par-dessus : les réglages et l'historique sont gardés.
 
-## Construire l'installateur
+---
 
-`construire_installateur.bat` dessine le logo (`assets\make_logo.py`), compile `dist\ZKOdooSync.exe` avec
-PyInstaller, puis `dist\ZKOdooSync-Setup-1.3.0.exe` avec Inno Setup 6. Pour une nouvelle version, changer le numéro
-dans `packaging\installer.iss` et `packaging\version_info.txt`.
+## 3. Configuration
 
-## Lancer depuis le code source
+Dans l'onglet **Paramètres** :
 
-Python 3.10 ou plus récent, puis `installer.bat` (une fois) et `lancer.bat`. Les données vont alors dans `data\`.
+| Section | À renseigner |
+|---|---|
+| **Odoo** | Version (18, 19 ou 20), URL, base de données, identifiant, clé API. Le protocole se règle tout seul : JSON-RPC pour la 18, JSON-2 pour la 19 et la 20 |
+| **ZKBio Time** | URL vue depuis le serveur (ex. `http://localhost:8081`), utilisateur superutilisateur, mot de passe |
+| **Code ZKBio Time = champ Odoo** | Par défaut, le code de l'employé dans ZKBio Time = son **ID dans Odoo**. Autres choix : Badge, N° d'identification, PIN |
+| **Synchronisation quotidienne** | Heure (23:59 par défaut). Windows demande les droits administrateur à l'enregistrement |
 
-## Paramètres
+Cliquer **Tester la connexion** pour Odoo et pour ZKBio Time, puis **Enregistrer**.
+Pour vérifier la tâche de nuit sans attendre : **Tester la tâche maintenant**.
 
-**Odoo**
-- Odoo 18 : protocole **JSON-RPC** (`/jsonrpc`) avec base + identifiant + clé API.
-- Odoo 19 et 20 : protocole **JSON-2** (`/json/2/...`) avec la clé API en jeton. JSON-RPC y est déprécié, mais il reste
-  forçable dans « Protocole de l'API ».
-- Clé API : Odoo › Mon profil › Sécurité du compte › Nouvelle clé API. L'utilisateur doit avoir les droits Présences
-  (administrateur) et pouvoir lire les employés.
-- Sur Odoo Online, l'accès API demande le plan Custom.
-- « Code ZKBio Time = champ Odoo » : **ID de l'employé** par défaut (`emp_code` = `id` de `hr.employee`). On peut aussi
-  choisir Badge, N° d'identification ou PIN.
+> Les mots de passe et la clé API sont **chiffrés** (DPAPI Windows) : ils ne sont lisibles que sur ce serveur.
 
-**ZKBio Time** : URL vue depuis le serveur (ex. `http://localhost:8081`) et un compte **superutilisateur** dédié
-(l'API refuse les autres comptes).
+---
 
-**Synchronisation**
-- Règle : *premier pointage = entrée, dernier = sortie* (par défaut), ou *paires successives* (pauses comptées).
-- Jour avec un seul pointage, selon une heure limite (13:00 par défaut) :
-  - avant la limite : envoyé en **entrée seule**, la sortie reste vide dans Odoo (par défaut) ;
-  - à partir de la limite : **non envoyé** (statut « ignoré », raison affichée), à saisir à la main dans Odoo (par défaut).
-  - Chaque cas peut passer à l'autre choix dans Paramètres.
-  - Odoo 18, 19 et 20 exigent une heure d'entrée : une présence avec seulement une sortie est impossible.
-  - Odoo n'accepte qu'une présence ouverte par employé. Une 2e entrée seule est marquée en échec avec la date de la
-    présence ouverte ; activer le « départ automatique » d'Odoo (Présences › Configuration) évite ce cas.
-  - Si la sortie arrive plus tard, la présence ouverte est complétée.
-- Présences déjà pointées dans Odoo (à distance, télétravail) le même jour que la pointeuse : fusion au lieu d'une
-  erreur de chevauchement. Réglages (par défaut en premier) :
-  - Entrée : garder celle d'Odoo sauf si la pointeuse est plus tôt · toujours garder Odoo · toujours la pointeuse.
-  - Sortie : prendre la pointeuse · la plus tard des deux · garder Odoo (compléter si elle manque).
-  - Présence Odoo terminée avant l'arrivée sur place : créer une 2e présence · prolonger la présence Odoo.
-  - Un seul pointage sur l'appareil après une entrée Odoo suit l'heure limite : avant = arrivée sur place (rien ne
-    change), après = sortie. Une sortie « départ automatique » d'Odoo est toujours remplacée par l'appareil.
-  - Seul le côté pris sur la pointeuse reçoit son lieu (in_city/out_city en Odoo 18, in_location/out_location en
-    19 et 20) et le mode « Kiosque » ; le lieu d'un pointage fait dans Odoo reste.
-  - Chaque fusion est notée (origine « Fusion Odoo », note, valeurs Odoo d'avant) ; une 2e synchro ne réécrit rien.
-- Employé qui pointe sur ZKBio Time mais n'existe pas dans Odoo : ses présences sont **écartées sans échec**, la
-  synchro continue pour les autres. Il apparaît « non relié » dans l'onglet Employés et il est pris en compte dès
-  qu'il existe dans Odoo (synchro suivante, ou « Synchroniser la période » pour les jours plus anciens).
-- Écart minimum : deux badgeages à moins de N minutes comptent pour un seul.
-- Synchronisation quotidienne : heure réglable (23:59 par défaut). À l'enregistrement, la tâche planifiée Windows est créée, mise à jour ou supprimée (droits administrateur demandés par Windows).
-- Jours repris : chaque synchro retraite les N derniers jours, aujourd'hui inclus (la veille si la synchro est lancée avant midi).
-- Fuseau horaire des pointeuses : `Africa/Dakar` (UTC+0). Les heures sont converties en UTC pour Odoo.
+## 4. Utilisation au quotidien
 
-Mots de passe et clé API sont chiffrés avec DPAPI Windows dans `data\zkodoo.db` : ils ne sont lisibles que sur ce
-serveur.
+- **Rien à faire** : la synchronisation tourne chaque soir, même logiciel fermé et sans session ouverte.
+- Le logiciel reste actif près de l'horloge Windows. Fermer la fenêtre ne le quitte pas, et il démarre avec Windows.
+  Clic droit sur l'icône : *Synchroniser maintenant* ou *Quitter*.
+- **Synchroniser à la main** depuis le Tableau de bord : les derniers jours, une période choisie, ou relancer les échecs.
+- **Relancer autant de fois qu'on veut** : aucun doublon n'est créé dans Odoo.
+- **En cas d'échec**, la raison est affichée dans *Présences*. Corriger dans Odoo, puis **Relancer les échecs**.
 
-## Pas de doublons
+---
 
-- Un pointage est identifié par code employé + heure : un pointage reçu deux fois n'est gardé qu'une fois.
-- Une présence est identifiée par employé + heure d'entrée. Avant d'écrire, le logiciel lit les présences existantes
-  dans Odoo :
-  - présence déjà dans Odoo et inchangée → rien n'est envoyé ;
-  - sortie changée (pointage arrivé plus tard) → la présence Odoo est **mise à jour**, pas recréée ;
-  - présence absente d'Odoo (jamais envoyée, ou supprimée à la main) → elle est créée.
-- Une seule synchro à la fois (logiciel et tâche planifiée compris).
+## 5. Règles de calcul des présences
 
-Une synchro peut donc être relancée autant de fois qu'on veut.
+Toutes ces règles se règlent dans *Paramètres*. Les choix par défaut sont en **gras**.
 
-## Ligne de commande
+### Calcul de base
+- **Premier pointage du jour = entrée, dernier = sortie**, ou paires entrée/sortie successives (pauses déduites).
+- Deux badgeages à moins de **2 minutes** comptent pour un seul.
+- Chaque synchronisation reprend les **3 derniers jours**, pour rattraper un pointage arrivé en retard.
+
+### Jour avec un seul pointage
+Odoo exige toujours une heure d'entrée : une sortie seule est impossible.
+
+| Pointage seul | Résultat |
+|---|---|
+| Avant **13:00** | **Entrée seule**, sortie vide (complétée si la sortie arrive plus tard) |
+| À partir de 13:00 | **Non envoyé**, raison affichée, à saisir dans Odoo |
+
+> Odoo n'accepte qu'une présence ouverte par employé. Activer le **départ automatique** d'Odoo
+> (*Présences › Configuration*) évite qu'une entrée restée ouverte bloque la suivante.
+
+### Employés qui pointent aussi dans Odoo (à distance, télétravail)
+Au lieu d'une erreur de chevauchement, la présence faite dans Odoo et les pointages de l'appareil sont **fusionnés** :
+
+| Situation | Résultat |
+|---|---|
+| Entrée dans Odoo à 09:00, puis pointeuse 11:00 et 17:05 | Entrée Odoo gardée, **sortie 17:05** de la pointeuse |
+| Sortie faite dans Odoo (ou départ automatique) | **Remplacée par la sortie de la pointeuse** |
+| Un seul pointage sur l'appareil après l'entrée Odoo | Avant 13:00 : arrivée sur place, rien ne change. Après : c'est la sortie |
+| Pointeuse plus tôt que l'entrée Odoo | **L'heure la plus tôt** est gardée |
+| Présence Odoo terminée avant l'arrivée sur place | **Une 2e présence** est créée (ou prolongation, au choix) |
+
+- Seul le côté pris sur la pointeuse reçoit son **lieu**, par exemple « Pointeuse Mariste ». Le lieu d'un pointage fait
+  dans Odoo (« Télétravail »…) reste. Champs utilisés : `in_city`/`out_city` en Odoo 18,
+  `in_location`/`out_location` en Odoo 19 et 20.
+- Chaque fusion est notée dans *Présences* (origine « Fusion Odoo »), avec les valeurs d'avant.
+
+### Employés absents d'Odoo
+Un employé qui pointe sur ZKBio Time mais n'existe pas dans Odoo est **simplement écarté**, sans bloquer la
+synchronisation. Il apparaît « non relié » dans l'onglet *Employés* et il est pris en compte dès qu'il existe dans Odoo.
+
+---
+
+## 6. Questions fréquentes
+
+**La synchronisation ne s'est pas faite cette nuit ?**
+Ouvrir *Paramètres › Diagnostic*. Le PC devait être allumé : si c'était l'arrêt ou la veille, la tâche est
+rattrapée au redémarrage.
+
+**Un employé n'est pas synchronisé ?**
+Onglet *Employés* : s'il est « non relié », son code ZKBio Time ne correspond à aucun employé Odoo (ID ou badge, selon
+le réglage). Corriger dans Odoo, puis cliquer **Vérifier dans Odoo**.
+
+**Problème de fuseau horaire ?**
+Les heures sont converties en UTC pour Odoo à partir du fuseau des pointeuses (`Africa/Dakar` par défaut).
+
+**Où sont les données ?**
+Dans `C:\ProgramData\ZK Odoo Sync` : base locale, journaux et diagnostic de la tâche planifiée.
+
+---
+
+## 7. Pour les développeurs
+
+### Structure
 
 ```
-python main.py                                       ouvre le logiciel
-python main.py --sync                                synchro des derniers jours, sans fenêtre
-python main.py --sync --from 2026-12-01 --to 2026-12-15
-python main.py --retry                               relance les présences en échec
+main.py                     point d'entrée (fenêtre, --sync, tâche planifiée)
+zkodoo/
+  gui.py                    interface Tkinter (onglets)
+  sync.py                   moteur : calcul des présences, fusion avec Odoo, anti-doublon
+  biotime.py                client API ZKBio Time
+  odoo.py                   client API Odoo (JSON-RPC et JSON-2)
+  db.py                     base SQLite locale
+  winTask.py                tâche planifiée Windows
+  background.py             icône près de l'horloge, démarrage avec Windows
+  secrets.py                chiffrement DPAPI
+tests/                      faux serveurs ZKBio Time et Odoo, et tests
+packaging/                  installateur Inno Setup et infos de version de l'exe
+assets/                     logo (make_logo.py le régénère)
+dist/                       ZKOdooSync.exe et l'installateur prêts à l'emploi
 ```
 
-Code retour : 0 = succès ou succès partiel, 1 = erreur bloquante, 2 = une synchro est déjà en cours.
+### Lancer depuis le code source
+Python 3.10 ou plus récent : `installer.bat` (une seule fois), puis `lancer.bat`. Les données vont dans `data\`.
 
-## Tests
-
-Les tests utilisent de faux serveurs ZKBio Time et Odoo (JSON-RPC et JSON-2) :
-
+### Ligne de commande
 ```
-python tests\test_sync.py     scénario complet pour Odoo 18, 19 et 20
-python tests\test_gui.py      interface : formulaire, synchro, onglets
-python tests\mock_servers.py  faux serveurs à brancher sur le logiciel pour une démo
+ZKOdooSync.exe                                       ouvre le logiciel
+ZKOdooSync.exe --sync                                synchro des derniers jours, sans fenêtre
+ZKOdooSync.exe --sync --from 2026-12-01 --to 2026-12-15
+ZKOdooSync.exe --retry                               relance les présences en échec
 ```
+Code retour : 0 = succès, 1 = erreur, 2 = une synchronisation est déjà en cours.
+(Depuis le code source : `python main.py …`.)
 
-Pour la démo : ZKBio Time `http://127.0.0.1:18081` (admin / secret), Odoo `http://127.0.0.1:18069`
+### Construire l'exe et l'installateur
+`construire_installateur.bat` génère le logo, compile `dist\ZKOdooSync.exe` (PyInstaller) puis
+`dist\ZKOdooSync-Setup-x.y.z.exe` ([Inno Setup 6](https://jrsoftware.org/isinfo.php)).
+Pour une nouvelle version, changer le numéro dans `zkodoo\__init__.py`, `packaging\installer.iss`,
+`packaging\version_info.txt` et `construire_installateur.bat`.
+
+### Tests
+Les tests tournent contre de faux serveurs ZKBio Time et Odoo, qui reproduisent les règles d'Odoo 18, 19 et 20 :
+```
+python tests\test_sync.py     synchronisation et fusion, pour Odoo 18, 19 et 20
+python tests\test_gui.py      interface
+python tests\test_task.py     tâche planifiée (simulée)
+python tests\mock_servers.py  faux serveurs pour une démo
+```
+Démo : ZKBio Time `http://127.0.0.1:18081` (`admin` / `secret`), Odoo `http://127.0.0.1:18069`
 (base `test`, `admin@test.sn`, clé `cle-odoo-test`).
