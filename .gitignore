@@ -1,0 +1,10 @@
+.venv/
+data/
+build/
+dist/
+captures/
+__pycache__/
+*.spec
+assets/*.bmp
+assets/logo*.png
+assets/logo.ico
